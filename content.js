@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   window.CONTENT = {
-    hub: { name: "Kareem Bullard", line: "20 small apps that run right in your browser. Swipe through them, or take one on its own.", currency: "€" },
+    hub: { name: "Kareem Bullard", line: "16 small apps that run right in your browser. Swipe through them, or take one on its own.", currency: "€" },
     /* the "Work with me" button. link: any https address (contact form, booking page, profile). */
     owner: {
       name: "Kareem Bullard",
@@ -16,10 +16,7 @@
     },
     /* id = the name of the app's own repo */
     apps: [
-      { id: "systems-catalog-explorer-web", name: "Systems Catalog Explorer", emoji: "🗺️", tag: "72 systems and how they connect to tools and data", solves: "Nobody can see how all the systems hang together" },
-      { id: "tool-inventory-browser-web", name: "Tool Inventory Browser", emoji: "🧰", tag: "91 tools, what they are for and how well I know them", solves: "We pay for tools and forget what they do" },
       { id: "snippet-launcher-web", name: "Snippet & Shortcut Launcher", emoji: "⌨️", tag: "564 shortcuts, prompts and snippets, one key to copy", solves: "The same text gets typed again and again" },
-      { id: "product-income-calculator-web", name: "Product / Income Calculator", emoji: "🧮", tag: "Change a price and see what it does to the total", solves: "Prices are a guess" },
       { id: "food-inventory-web", name: "Food Inventory", emoji: "🥫", tag: "What is in the kitchen, and what goes off first", solves: "Food gets thrown away because nobody saw it" },
       { id: "quick-capture-web", name: "Quick Capture", emoji: "📝", tag: "Pick a type, write it down, done", solves: "Good ideas get lost before they are written down" },
       { id: "journal-web", name: "Journal", emoji: "📔", tag: "Habits, mood and a look back at the week", solves: "The week is over and nobody knows where it went" },
@@ -27,7 +24,6 @@
       { id: "ai-studio-renamer", name: "AI Studio Renamer", emoji: "🎙️", tag: "Gives each file the name of the voice memo before it", solves: "A folder full of files called Untitled" },
       { id: "pm-dashboard", name: "PM Dashboard", emoji: "📋", tag: "Phases, tasks, time and a project wiki", solves: "The plan is in one place and the work in another" },
       { id: "agency-dashboard", name: "Agency Dashboard", emoji: "📊", tag: "Every client project on one screen", solves: "Every project has its own list, and nobody sees the whole picture" },
-      { id: "sacrifice-metrics", name: "Sacrifice Metrics", emoji: "⚖️", tag: "What a choice costs you, and what it gives back", solves: "Saying yes is easy until you count the hours" },
       { id: "asset-hub-web", name: "Asset Management System", emoji: "🗂️", tag: "A full catalog with projects, sales and workflows", solves: "Nobody knows which files are ready to use" },
       { id: "sprint-planner-web", name: "Agile Sprint Manager", emoji: "🏃", tag: "Backlog, board, team and velocity", solves: "The team is busy, but nobody sees if it will fit" },
       { id: "landlord-risk-manager-web", name: "Property Risk Manager", emoji: "🏠", tag: "Which tenant or address needs attention first", solves: "Problems show up when the rent is already late" },
@@ -38,12 +34,12 @@
       { id: "phase-system-manager-web", name: "Phase System Manager", emoji: "🧭", tag: "17 phases that take a task from idea to done", solves: "Every task looks equally important" }
     ],
     lanes: [
-      { id: "personal", name: "Personal Systems Suite", line: "Tools I use to run my own days", apps: ["systems-catalog-explorer-web", "tool-inventory-browser-web", "snippet-launcher-web", "product-income-calculator-web", "food-inventory-web", "quick-capture-web", "journal-web"] },
+      { id: "personal", name: "Personal Systems Suite", line: "Tools I use to run my own days", apps: ["snippet-launcher-web", "food-inventory-web", "quick-capture-web", "journal-web"] },
       { id: "utilities", name: "Quizzes & Utilities", line: "Small and quick", apps: ["powerbi-quiz", "ai-studio-renamer"] },
-      { id: "dashboards", name: "Project Dashboards", line: "See where things stand", apps: ["pm-dashboard", "agency-dashboard", "sacrifice-metrics"] },
+      { id: "dashboards", name: "Project Dashboards", line: "See where things stand", apps: ["pm-dashboard", "agency-dashboard"] },
       { id: "showcase", name: "Showcase Demos", line: "Bigger ideas, made-up data", apps: ["asset-hub-web", "sprint-planner-web", "landlord-risk-manager-web", "learning-hub-web", "ai-wealth-framework-web", "rss-feed-reader-web", "flourishing-life-web", "phase-system-manager-web"] }
     ],
-    certifications: [["Microsoft Power BI — PL-300", "Certified"], ["Azure Administrator Associate — AZ-104", "Certified"], ["Azure Fundamentals — AZ-900", "Certified"], ["CompTIA Security+ — SY0-601", "Certified"], ["CompTIA A+ — 220-1001", "Certified"], ["CompTIA A+ — 220-1002", "Certified"], ["CompTIA Project+ — PK0-004", "Certified"]],
+    certifications: [["Microsoft Power BI - PL-300", "Certified"], ["Azure Administrator Associate - AZ-104", "Certified"], ["Azure Fundamentals - AZ-900", "Certified"], ["CompTIA Security+ - SY0-601", "Certified"], ["CompTIA A+ - 220-1001", "Certified"], ["CompTIA A+ - 220-1002", "Certified"], ["CompTIA Project+ - PK0-004", "Certified"]],
     skills: [["Airtable", "Expert"], ["Google Keep", "Expert"], ["Planning", "Expert"], ["Notion", "Advanced"], ["TickTick", "Advanced"], ["Adobe Acrobat", "Advanced"], ["Milanote", "Advanced"], ["SlideShare", "Advanced"], ["Whimsical", "Advancing"], ["Make.com", "Advancing"], ["ProxMox", "Advancing"], ["Claude", "Advancing"], ["ChatGPT", "Advancing"], ["Microsoft Excel", "Advancing"], ["Microsoft Word", "Advancing"], ["Microsoft Outlook", "Advancing"], ["Microsoft PowerPoint", "Advanced"], ["PMP (Agile & Scrum)", "Advancing"]]
   };
   window.CONTENT.apps.forEach(function (a) { a.color = window.Look.apps[a.id][0]; a.url = "https://kareembullard.github.io/" + a.id + "/"; });

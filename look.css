@@ -18,7 +18,7 @@
 :root[data-look=blue]{--a:#1f8fe0;--a2:#8fd8ff;--a3:#04243f}:root[data-look=indigo]{--a:#4b49d6;--a2:#a5a8ff;--a3:#0d0c3b}:root[data-look=violet]{--a:#9a3fd1;--a2:#f0b3ff;--a3:#270a3d}
 
 [data-look] body{font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
-[data-look] .wrap{max-width:1120px;padding:12px 14px 48px}
+[data-look] .wrap{max-width:1640px;padding:12px clamp(12px,1.6vw,26px) 48px}
 [data-look] :is(h1,h2,h3){font-family:Sora,"DM Sans",system-ui,sans-serif;font-weight:800;letter-spacing:-.015em;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
 [data-look] .wrap :is(h2,h3){color:var(--text);text-transform:none}
 [data-look] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -31,7 +31,7 @@
 [data-look] .look-say .sub{color:#fff;opacity:.92;font-size:16.5px;margin:0;max-width:64ch}
 .look-say kbd{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}
 .look-note{margin:0 0 14px;font-size:14.5px;color:var(--text-dim)}
-.look-note summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}.look-note summary::before{content:"🔒"}.look-note summary::after{content:"+";margin-left:auto;font-size:20px}.look-note[open] summary::after{content:"–"}
+.look-note summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}.look-note summary::before{content:"🔒"}.look-note summary::after{content:"+";margin-left:auto;font-size:20px}.look-note[open] summary::after{content:"-"}
 [data-look] .privacy-note{font-size:14.5px;border-radius:16px;margin:0 0 6px;padding:12px 14px}
 [data-look] .wrap>.note{font-size:14.5px;border-radius:16px;padding:12px 14px}
 
@@ -78,3 +78,40 @@
 @media(max-width:720px){[data-look] .wrap table{display:block;overflow-x:auto;max-width:100%}[data-look] .wrap .kanban{grid-template-columns:minmax(0,1fr)}}
 [data-look] .wrap .check{min-width:44px;min-height:44px;font-size:22px;padding:0}
 @media (prefers-reduced-motion:reduce){[data-look] *{animation:none!important;transition:none!important}}
+
+/* ---------- the menu of an app sits at the bottom, the app has the middle ---------- */
+[data-look] body:has(.look-menu) .wrap{padding-bottom:104px}
+[data-look] .wrap .look-menu.look-menu{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;gap:4px;flex-wrap:nowrap;overflow-x:auto;border-top:1px solid var(--border);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(10px);padding:6px 8px calc(6px + env(safe-area-inset-bottom));justify-content:safe center}
+[data-look] .wrap .look-menu.look-menu>*{flex:0 0 auto;min-width:74px;min-height:54px;flex-direction:column;justify-content:center;gap:1px;border:0;border-radius:16px;background:none;padding:5px 10px;font-size:13.5px;text-align:center}
+[data-look] .wrap .look-menu.look-menu>*::before{content:attr(data-ic);font-size:20px;line-height:1.15}
+[data-look] .wrap .look-menu.look-menu>*:hover{background:color-mix(in srgb,var(--a) 12%,var(--surface))}[data-look] .wrap .look-menu.look-menu>.active{background:var(--btn);color:var(--on)}
+@media(min-width:900px){[data-look] .wrap .look-menu.look-menu>*{flex-direction:row;gap:8px;font-size:15px;min-height:46px;padding:6px 16px}}
+
+/* ---------- sections are cards that fold ---------- */
+[data-look] .wrap .look-fold{margin:0 0 12px;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:0 18px 18px}
+[data-look] .wrap .look-fold>.look-t{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:60px;margin:0 -18px 2px;padding:10px 16px 10px 18px;border:0;border-radius:22px;font-size:19px}
+[data-look] .wrap .look-fold>.look-t::after{content:"";margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--a) 16%,var(--surface)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M11 15l6 6 6-6' fill='none' stroke='%2376839c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");transform:rotate(180deg);transition:transform .2s}
+[data-look] .wrap .look-shut{padding-bottom:0}[data-look] .wrap .look-shut>.look-t{margin-bottom:0}[data-look] .wrap .look-shut>.look-t::after{transform:none}[data-look] .wrap .look-shut>:not(.look-t){display:none!important}
+.look-all{display:flex;justify-content:flex-end;margin:0 0 8px}.look-all button{border:0;background:none;color:var(--accent);font:700 15px/1.2 "DM Sans",system-ui,sans-serif;min-height:40px;cursor:pointer;padding:6px 10px;border-radius:12px}
+
+/* ---------- the screen decides the layout ---------- */
+@media(min-width:900px){
+.look-hero{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.6fr);align-items:stretch}.look-hero .art{grid-column:2;grid-row:1;height:100%;aspect-ratio:auto;min-height:220px;max-height:280px}.look-say{grid-column:1;grid-row:1;align-self:center;padding:22px 26px}
+[data-look] .wrap .look-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}[data-look] .wrap .look-cols>*{grid-column:1/-1;margin-top:0;margin-bottom:0}[data-look] .wrap .look-cols>.look-fold{grid-column:auto}[data-look] .wrap .look-cols>.look-one{grid-column:1/-1}
+[data-look] .wrap :not(.look-fold)>ul.entities{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:9px}[data-look] .wrap :not(.look-fold)>ul.entities>li{margin:0}}
+
+[data-look][data-framed] .wrap .work-with-me{display:none} /* the hub has that button already */
+[data-look] .wrap .stat-grid{margin-bottom:12px}
+
+/* the apps size their small text in rem, so this one line makes all of it readable */
+:root[data-look]{font-size:112.5%}
+[data-look] .wrap :is(.fg-label,.edit-field label,label,table th,.stat-card *){text-transform:none;letter-spacing:0}
+
+[data-look] .wrap .badge{font-size:14px}
+[data-look] .wrap .stat-card{min-width:0}[data-look] .wrap .stat-card .num{overflow-wrap:anywhere}
+[data-look] footer a,[data-look] .wrap .look-fold a{overflow-wrap:anywhere}
+@media(max-width:560px){[data-look] .wrap .btn{max-width:100%;white-space:normal}}
+
+/* opened on its own: the app list slides in from the left */
+[data-look] #kb-apps-menu{position:fixed!important;left:0!important;top:0!important;bottom:0;width:min(310px,86vw);max-height:none!important;border-radius:0 22px 22px 0!important;background:var(--surface)!important;border:0!important;border-right:1px solid var(--border)!important;padding:14px 10px!important;box-shadow:0 0 0 100vmax rgba(8,10,24,.5)!important}
+[data-look] #kb-apps-menu>div{color:var(--text-dim)!important;font-size:14px!important;text-transform:none!important;letter-spacing:0!important}[data-look] #kb-apps-menu>:is(a,span){color:var(--text)!important;border-radius:12px;min-height:44px}[data-look] #kb-apps-menu>a:hover{background:var(--accent-dim)!important}[data-look] #kb-apps-menu>span{color:var(--accent)!important}

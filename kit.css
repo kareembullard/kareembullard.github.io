@@ -23,7 +23,7 @@ button{cursor:pointer}
 :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--txt);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.wrap{max-width:1120px;margin:0 auto;padding:12px 14px 40px;display:grid;gap:14px}
+.wrap{max-width:1640px;margin:0 auto;padding:12px clamp(12px,1.6vw,26px) 40px;display:grid;gap:14px}
 .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .top b{font:800 18px/1.2 Sora,sans-serif;margin-right:auto}
 @media(max-width:480px){.wrap>header.top{flex-wrap:nowrap}.wrap>header.top b{font-size:15.5px;flex:1}.wrap>header.top .btn{padding:8px 11px;font-size:14.5px;white-space:nowrap}}
@@ -86,3 +86,45 @@ dialog::backdrop{background:rgba(8,10,24,.6)}
 .sh{padding:20px;display:grid;gap:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:#0e1624;color:#fff;border-radius:16px;padding:10px 12px 10px 18px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px);width:max-content;transition:transform .3s;z-index:50;font-weight:600;visibility:hidden}
 .toast.on{transform:translate(-50%,0);visibility:visible}.toast button{border:0;border-radius:11px;background:#ffd35c;color:#251500;font-weight:700;min-height:40px;padding:6px 14px}
+
+/* ---------- the screen decides the layout: phone one column, tablet two, computer all the room there is ---------- */
+.wrap:has(>.menu){padding-bottom:104px}
+.hero .art{max-height:300px}
+@media(min-width:900px){.hero{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.6fr);align-items:stretch}.hero .art{grid-column:2;grid-row:1;height:100%;min-height:236px;max-height:300px;aspect-ratio:auto}.hero .say{grid-column:1;grid-row:1;align-content:center;padding:22px 26px}}
+.card svg[role=img]{max-height:340px}
+
+/* cards that fold */
+.fold{display:block;padding:0}.fold>summary{list-style:none;cursor:pointer;padding:13px 16px;border-radius:22px;min-height:64px}.fold>summary::-webkit-details-marker{display:none}
+.fold>.cb{display:grid;gap:12px;align-content:start;padding:2px 18px 18px}
+.chev{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--a)) 16%,var(--card))}
+.chev::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}.fold[open]>summary .chev::before{transform:translateY(2px) rotate(225deg)}
+.fold>summary:hover .chev{background:color-mix(in srgb,var(--c,var(--a)) 30%,var(--card))}
+
+/* the menu of an app: always at the bottom, so the app itself has the middle */
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.menu::-webkit-scrollbar{display:none}.menu>div{display:flex;gap:4px;width:max-content;min-width:min(100%,560px);margin:0 auto}
+.menu button{flex:1 0 auto;min-width:74px;min-height:54px;border:0;border-radius:16px;background:none;display:grid;justify-items:center;align-content:center;gap:1px;padding:5px 10px;font-weight:700;font-size:13.5px;line-height:1.2}
+.menu button i{font-style:normal;font-size:20px;line-height:1.15}.menu button:hover{background:color-mix(in srgb,var(--a) 12%,var(--card))}.menu button[aria-current=page]{background:var(--btn);color:var(--on)}
+@media(min-width:900px){.menu button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15.5px;min-height:46px;padding:6px 18px}}
+body:has(.menu) .toast{bottom:86px}
+
+/* ---------- the hub: bar and app menu on top, app list on the left ---------- */
+.strip{flex:none;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:0 10px 8px;background:linear-gradient(90deg,#06301a,#0a4a4c);color:#fff}.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;min-height:40px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#fff;font-weight:700;font-size:15px;padding:5px 14px;white-space:nowrap}.strip button:hover{background:rgba(255,255,255,.2)}.strip button:focus-visible{outline-color:#fff}
+.strip button[aria-current]{background:#fff;color:#0e1624;border-color:transparent}.strip span{flex:none;width:1px;height:22px;background:rgba(255,255,255,.35);margin:0 4px}
+.hubb{flex:1;display:flex;min-height:0;position:relative}.hubb>main{flex:1}
+.side{flex:none;width:252px;background:var(--card);border-right:1px solid var(--line);overflow:auto;padding:12px 10px 20px;display:grid;gap:3px;align-content:start;z-index:30}
+.side h2{font-size:14px;letter-spacing:0;color:var(--mute);padding:13px 10px 3px;font-family:"DM Sans",system-ui,sans-serif;font-weight:700}
+.side button{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;border:1px solid transparent;border-radius:14px;background:none;padding:6px 10px;font-weight:600;font-size:15.5px;line-height:1.25;text-align:left}
+.side button i{font-style:normal;font-size:20px;width:26px;text-align:center;flex:none}.side button:hover{background:color-mix(in srgb,var(--c,var(--a)) 12%,var(--card))}
+.side button[aria-current]{background:color-mix(in srgb,var(--c,var(--a)) 20%,var(--card));border-color:color-mix(in srgb,var(--c,var(--a)) 50%,transparent);font-weight:700}
+.shade{display:none}
+@media(min-width:1000px){.rail .side{width:66px;padding:12px 8px}.rail .side :is(h2,b){display:none}.rail .side hr{display:block}.rail .side button{justify-content:center;padding:6px 0}}
+.side b{font-weight:inherit}.side hr{display:none;border:0;border-top:1px solid var(--line);width:100%;margin:7px 0}
+@media(max-width:999px){.side{position:absolute;inset:0 auto 0 0;width:min(300px,84vw);transform:translateX(-102%);transition:transform .24s;visibility:hidden}.drawer .side{transform:none;visibility:visible}.drawer .shade{display:block;position:absolute;inset:0;background:rgba(8,10,24,.5);z-index:29}}
+.nav .nm{touch-action:none;cursor:default;user-select:none}
+.nav[data-v=home] :is([data-g=up],[data-g=down]){display:none}
+@media(max-width:640px){.nav .nm b{white-space:normal;font-size:14.5px;line-height:1.15}.nav :is([data-g=up],[data-g=down]){display:none}.nav button{min-width:44px!important}}
+@keyframes inR{from{transform:translateX(26%);opacity:.4}}@keyframes inL{from{transform:translateX(-26%);opacity:.4}}
+#slides.in{animation:inR .28s}.page.in{animation:inL .28s}
+.page:focus-visible{outline:0}

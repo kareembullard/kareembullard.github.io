@@ -144,6 +144,8 @@
     function l(d, col, w, dash) { return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + "/>"; }
     return function (id) { var a = APPS[id], f = S[a ? a[1] : id] || S.hub; return '<svg class="art" viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + f() + "</svg>"; };
   })();
+  /* off the public side: they keep their look, but no menu, page or swipe leads to them */
+  var OUT = ["systems-catalog-explorer-web", "tool-inventory-browser-web", "product-income-calculator-web", "sacrifice-metrics"];
   window.Look = { apps: APPS, art: Art };
   if (!ID || !APPS[ID]) return;
 
@@ -170,17 +172,71 @@
     document.addEventListener("DOMContentLoaded", function () { see.disconnect(); hero(); fold(); });
   } else { hero(); fold(); }
 
+  /* the app's own menu goes to the bottom, its sections fold, the list of apps opens on the left.
+     Only looks: the app's own code keeps doing the work. After every change on the page this runs again */
+  var ICONS = [[/dashboard|overview|^home|journey|all articles/i, "🏠"], [/inventory|assets/i, "📦"], [/shopping/i, "🛒"], [/capture/i, "✍️"], [/recent/i, "🕘"], [/weekly/i, "🗓️"], [/monthly/i, "📅"], [/journal/i, "📔"], [/task|assess/i, "✅"], [/status|team|community|profile/i, "👥"], [/calculator/i, "🧮"], [/projects|backlog|library/i, "🗂️"], [/financ|sales/i, "💶"], [/analytic|progress|performance|report/i, "📈"], [/assistant|automation/i, "🤖"], [/wiki|resources|documents/i, "📚"], [/settings/i, "⚙️"], [/steps|phases|practice/i, "🪜"], [/integrations|feeds/i, "🔌"], [/saved/i, "⭐"], [/board/i, "📋"]];
+  var KEY = "look:fold:" + ID, folds = {}; try { folds = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(folds)); } catch (e) {} };
+  var menu = null, seen = null;
+  function shut(s, off) { s.classList.toggle("look-shut", off); s.firstElementChild.setAttribute("aria-expanded", String(!off)); }
+  function set(s, off) { shut(s, off); folds[s.dataset.lf] = off ? 0 : 1; save(); }
+  function tidy() {
+    var wrap = document.querySelector(".wrap"); if (!wrap) return;
+    if (!menu && ID !== "snippet-launcher-web") { menu = wrap.querySelector("nav.top, .top-nav, .tabs"); if (menu) menu.classList.add("look-menu"); } /* there the tabs are a filter, and filters stay on top */
+    var on = null; if (menu) [].forEach.call(menu.children, function (x) { if (!x.dataset.ic) { var t = x.textContent, m = ICONS.find(function (i) { return i[0].test(t); }); x.dataset.ic = m ? m[1] : "📄"; } if (x.classList.contains("active")) on = x; });
+    if (on && on.textContent !== seen) { seen = on.textContent; menu.scrollLeft = on.offsetLeft - (menu.clientWidth - on.offsetWidth) / 2; }
+    var page = location.hash.replace(/^#\/?/, "").split("/")[0] || seen || "", groups = [];
+    [].forEach.call(wrap.querySelectorAll(".section"), function (s) {
+      var h = s.firstElementChild, up = s.parentElement; if (!h || !/^H[23]$/.test(h.tagName) || s.children.length < 2 || s.closest(".edit-panel") || up.closest(".section")) return;
+      var g = groups.find(function (x) { return x.up === up; }); if (!g) groups.push(g = { up: up, all: [] }); g.all.push(s);
+      if (s.dataset.lf) return; s.dataset.lf = page + ":" + h.textContent.replace(/[0-9().,%$€]+/g, "").trim(); s.classList.add("look-fold"); h.classList.add("look-t"); h.tabIndex = 0; h.setAttribute("role", "button");
+      var k = s.dataset.lf, i = g.all.length - 1; shut(s, k in folds ? !folds[k] : i >= (innerWidth >= 900 ? 2 : 1) && !s.querySelector("textarea,input:not([type=search]),select"));
+    });
+    groups.forEach(function (g) {
+      if (g.all.length > 1) g.up.classList.add("look-cols"); g.all.forEach(function (s, i) { s.classList.toggle("look-one", g.all.length % 2 === 1 && i === g.all.length - 1); });
+      var old = g.up.querySelector(":scope > .look-all"); if (g.all.length > 2 && !old) { var d = document.createElement("div"), b = document.createElement("button"); d.className = "look-all"; b.type = "button"; b.textContent = "Open all"; d.appendChild(b); g.up.insertBefore(d, g.all[0]); old = d; }
+      if (old) { var t = g.all.some(function (s) { return s.classList.contains("look-shut"); }) ? "Open all" : "Close all"; if (old.firstChild.textContent !== t) old.firstChild.textContent = t; }
+    });
+    var a = document.getElementById("kb-apps-btn"); if (a && a.textContent !== "☰ Apps") a.textContent = "☰ Apps";
+    [].forEach.call(document.querySelectorAll("#kb-apps-menu a"), function (x) { if (OUT.indexOf(x.href.split("/")[3]) >= 0) x.remove(); });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest(".look-t"), all = e.target.closest(".look-all"); if (t && !e.target.closest("button,a,input,select")) { set(t.parentNode, !t.parentNode.classList.contains("look-shut")); tidy(); }
+    if (all) { var off = all.textContent !== "Open all"; [].forEach.call(all.parentNode.querySelectorAll(":scope > .look-fold"), function (s) { set(s, off); }); tidy(); }
+  });
+  document.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("look-t")) { e.preventDefault(); e.target.click(); } if (e.key === "Escape") { var m = document.getElementById("kb-apps-menu"); if (m) m.style.display = "none"; } });
+  /* an app can ask for one of its own sections to open: section.dispatchEvent(new Event("look-open", { bubbles: true })) */
+  document.addEventListener("look-open", function (e) { var s = e.target.closest(".look-fold"); if (s) { set(s, false); tidy(); s.scrollIntoView({ block: "start", behavior: "smooth" }); } });
+  function watch() { tidy(); var w = document.querySelector(".wrap"); if (w) new MutationObserver(tidy).observe(w, { childList: true, subtree: true }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
+
+  /* the same with a mouse (hold and drag sideways) and on a touchpad (two fingers sideways) */
+  function drags(el, go, busy) {
+    var m = null, sum = 0, at = 0, lock = false;
+    el.addEventListener("pointerdown", function (e) { m = e.pointerType === "mouse" && e.button === 0 && !busy(e.target) ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+    el.addEventListener("pointerup", function (e) {
+      if (!m || e.pointerType !== "mouse") return; var x = e.clientX - m.x, y = e.clientY - m.y, ms = Date.now() - m.t, sel = window.getSelection(); m = null;
+      if (Math.abs(x) < 110 || Math.abs(x) < 2.2 * Math.abs(y) || ms > 900 || (ms > 450 && String(sel))) return; /* a slow drag over text is selecting, not swiping */
+      if (sel) sel.removeAllRanges(); var stop = function (c) { c.preventDefault(); c.stopPropagation(); }; addEventListener("click", stop, true); setTimeout(function () { removeEventListener("click", stop, true); }, 60); go(x < 0 ? "next" : "prev", "mouse");
+    });
+    el.addEventListener("wheel", function (e) {
+      if (e.ctrlKey || Math.abs(e.deltaX) < 2 * Math.abs(e.deltaY) || busy(e.target)) return; if (e.cancelable) e.preventDefault();
+      var n = Date.now(); if (n - at > 200) { sum = 0; lock = false; } at = n; if (lock) return; sum += e.deltaX; if (Math.abs(sum) > 140) { lock = true; go(sum > 0 ? "next" : "prev", "wheel"); }
+    }, { passive: false });
+  }
+
   /* swiping. On the main page the deck moves; on its own the app opens the next one there. Inside another site: hub-link.js does it */
   if (framed && !ours) return;
-  var order = Object.keys(APPS), tell = function (o) { o.tpl = 1; parent.postMessage(o, location.origin); };
-  function go(dir) {
-    if (ours) return tell({ type: "nav", dir: dir });
+  var order = Object.keys(APPS).filter(function (r) { return OUT.indexOf(r) < 0; }), tell = function (o) { o.tpl = 1; parent.postMessage(o, location.origin); };
+  function go(dir, by) {
+    if (ours) return tell({ type: "nav", dir: dir, by: by || "" });
     if (dir === "map") { location.href = HOME; return; }
     var n = order[order.indexOf(ID) + (dir === "next" ? 1 : -1)]; if (n) location.href = HOME + "#" + n;
   }
   var g = null, two = function (t) { return { two: 1, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), y: (t[0].clientY + t[1].clientY) / 2 }; };
   /* a sideways swipe inside something that scrolls sideways belongs to that thing */
   function busy(el) { if (el.closest && el.closest("input,textarea,select,dialog,canvas,[draggable=true],[data-no-swipe]")) return true; for (; el && el !== document.body && el.nodeType === 1; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; }
+  drags(document, go, busy);
   document.addEventListener("touchstart", function (e) { var t = e.touches; g = t.length === 2 ? (ours ? two(t) : null) : t.length === 1 && !busy(e.target) ? { x: t[0].clientX, y: t[0].clientY, t: Date.now() } : null; }, { passive: true });
   if (ours) document.addEventListener("touchmove", function (e) { if (!g || !g.two || e.touches.length !== 2) return; if (e.cancelable) e.preventDefault(); var n = two(e.touches), was = g; if (n.d < g.d * 0.68) { g = null; go("map"); } else if (Math.abs(n.y - g.y) > 70 && Math.abs(n.d - g.d) < 60) { g = null; go(n.y < was.y ? "down" : "up"); } }, { passive: false });
   document.addEventListener("touchend", function (e) { if (!g || g.two || !e.changedTouches[0]) return; var x = e.changedTouches[0].clientX - g.x, y = e.changedTouches[0].clientY - g.y, q = Date.now() - g.t < 700; g = null; if (q && Math.abs(x) > 80 && Math.abs(x) > 2.2 * Math.abs(y)) go(x < 0 ? "next" : "prev"); }, { passive: true });

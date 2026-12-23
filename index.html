@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kareem Bullard, 20 small apps</title>
-<meta name="description" content="20 small apps by Kareem Bullard: dashboards, planners, quizzes and calculators. They all run in your browser. Swipe through them.">
-<meta property="og:title" content="Kareem Bullard, 20 small apps">
+<title>Kareem Bullard, 16 small apps</title>
+<meta name="description" content="16 small apps by Kareem Bullard: dashboards, planners, quizzes and calculators. They all run in your browser. Swipe through them.">
+<meta property="og:title" content="Kareem Bullard, 16 small apps">
 <meta property="og:description" content="Dashboards, planners, quizzes and calculators that run right in your browser. Swipe through them.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kareembullard.github.io/">
@@ -26,7 +26,7 @@ main{flex:1;position:relative;overflow:hidden}
 .wt{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;z-index:-1}
 .page{position:absolute;inset:0;overflow:auto;background:var(--bg);z-index:5}.page[hidden]{display:none}
 .lane{display:grid;gap:10px}.lh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.ta{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.ta{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,228px),1fr))}
 .tl{border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 11%,var(--card));border-radius:24px;padding:0;overflow:hidden;text-align:left;display:grid;align-content:start}
 .tl[hidden],.lane[hidden]{display:none}.tl:hover{border-color:var(--c)}.tl.soon{border-style:dashed}.tl.soon .art{opacity:.72}.tl .art{min-height:0;aspect-ratio:800/250}.tl>div{padding:13px 16px 16px;display:grid;gap:3px}.tl h3{font-size:19px}.tl .pill{justify-self:start;margin-top:7px;white-space:normal}
 .find{display:grid;gap:6px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips a.pill{text-decoration:none;min-height:40px}
@@ -35,7 +35,7 @@ main{flex:1;position:relative;overflow:hidden}
 </head>
 <body>
 <header class="nav">
-<button data-g="map" aria-label="Map of all apps">🗺️<span class="wide"> Map</span></button>
+<button data-g="side" id="sb" aria-label="Show or hide the app list" aria-controls="side">☰</button>
 <button data-g="prev" aria-label="Previous app">◀</button>
 <div class="nm" id="nm" aria-live="polite"><b></b><span></span></div>
 <button data-g="next" aria-label="Next app">▶</button>
@@ -44,12 +44,16 @@ main{flex:1;position:relative;overflow:hidden}
 <a id="out" target="_blank" rel="noopener" hidden aria-label="Open this app in its own tab">↗</a>
 <button data-g="work" class="gold" aria-label="Work with me">🤝<span class="wide"> Work with me</span></button>
 </header>
+<nav class="strip" id="strip" aria-label="Apps"></nav>
+<div class="hubb">
+<aside class="side" id="side" aria-label="App list"></aside><div class="shade" data-g="side"></div>
 <main id="deck">
 <div id="slides"></div>
 <div class="page" id="map"></div>
 <div class="page" id="design" hidden></div>
 <div class="page" id="setup" hidden></div>
 </main>
+</div>
 <script src="look.js"></script>
 <script src="content.js"></script>
 <script src="kit.js"></script>
@@ -67,7 +71,21 @@ const tidy = l => { /* every app sits in one lane or is hidden, whatever an old 
 let L = tidy(Kit.json("layout")), cur = null, view = "map", old = [];
 /* apps marked soon are on the map, but you can't swipe to them */
 const lanes = () => L.lanes.map(l => ({ ...l, apps: l.apps.filter(id => !A(id).soon) })).filter(l => l.apps.length), at = id => { const r = lanes().findIndex(l => l.apps.includes(id)); return r < 0 ? null : { r, n: lanes()[r].apps.indexOf(id) }; }, spot = {}, S = {};
-const saveL = m => { Kit.put("layout", JSON.stringify(L)); if (cur && !at(cur)) cur = null; place(); design(); bar(); if (m) Kit.toast(m); };
+const saveL = m => { Kit.put("layout", JSON.stringify(L)); if (cur && !at(cur)) cur = null; place(); design(); menus(); bar(); if (m) Kit.toast(m); };
+/* sideways goes through all apps, lane after lane, with Home before the first one */
+const flat = () => lanes().flatMap(l => l.apps);
+/* the app list on the left and the app menu on top. Wide screen: the list folds to icons. Phone and tablet: it slides over the app */
+const wide = matchMedia("(min-width:1000px)");
+function menus() {
+  const go = (v, e, n, c) => `<button data-h="${v}" title="${esc(n)}"${c ? ` style="--c:${c}"` : ""}><i aria-hidden="true">${e}</i><b>${esc(n)}</b></button>`;
+  $("#side").innerHTML = go("map", "🏠", "Home") + L.lanes.filter(l => l.apps.length).map(l => `<h2>${esc(l.name)}</h2><hr>` + l.apps.map(id => go(id, A(id).emoji, A(id).name, col(A(id)))).join("")).join("") + "<h2>This hub</h2><hr>" + go("design", "🎨", "Design Center") + go("setup", "⚙️", "Set up") + go("work", "🤝", "Work with me");
+  $("#strip").innerHTML = `<button data-h="map">🏠 Home</button>` + lanes().map(l => "<span></span>" + l.apps.map(id => `<button data-h="${id}">${A(id).emoji} ${esc(A(id).name)}</button>`).join("")).join("");
+}
+function side(on) {
+  const B = document.body.classList; if (wide.matches) { B.remove("drawer"); if (on !== undefined) B.toggle("rail", !on); else { B.toggle("rail"); Kit.put("rail", B.contains("rail") ? "1" : ""); } }
+  else { B.toggle("drawer", on); if (B.contains("drawer")) setTimeout(() => { const x = $("#side [aria-current]") || $("#side button"); x.focus(); x.scrollIntoView({ block: "center" }); }, 60); }
+  $("#sb").setAttribute("aria-expanded", wide.matches ? !B.contains("rail") : B.contains("drawer"));
+}
 const change = (f, m) => { old.push(JSON.stringify(L)); f(); L = tidy(L); saveL(m); };
 
 function frame(id) {
@@ -78,15 +96,18 @@ function place() {
   const c = cur && at(cur); Object.keys(S).forEach(id => { const p = at(id), l = p && lanes()[p.r], o = p && (p.r === c?.r ? c.n : Math.max(0, l.apps.indexOf(spot[l.id]))), on = id === cur && view === "app"; S[id].style.transform = p && c ? `translate(${(p.n - o) * 100}%,${(p.r - c.r) * 100}%)` : "translate(0,200%)"; S[id].inert = !on; S[id].style.visibility = p && c ? "" : "hidden"; });
 }
 const soon = a => Kit.sheet(`<div class="hd"><span class="em" style="--c:${col(a)}">${a.emoji}</span><h2>${esc(a.name)} is on its way</h2><button class="btn bare" data-s="close">Close</button></div><p>The problem it solves: ${esc(a.solves.charAt(0).toLowerCase() + a.solves.slice(1))}.</p><p>If that sounds like your week, tell me about it. It helps me build the right thing.</p><div class="row"><button class="btn main" data-s="w">🤝 Work with me</button></div>`, { w: () => Kit.work(a.id) });
-function open(id) { if (A(id).soon) { if (view === "app" || location.hash.slice(1) === id) show("map"); return soon(A(id)); } if (!at(id)) return show("map"); cur = id; spot[lanes()[at(id).r].id] = id; frame(id); show("app"); setTimeout(() => { const p = at(cur), l = p && lanes()[p.r].apps; if (l) [l[p.n + 1], l[p.n - 1]].filter(Boolean).forEach(frame); place(); }, 500); }
-function show(v) { view = v; ["map", "design", "setup"].forEach(p => { $("#" + p).hidden = p !== v; }); if (v === "map") map(); if (v === "design") design(); if (v === "setup") setup(); place(); bar(); const h = "#" + (v === "app" ? cur : v); if (location.hash !== h) location.hash = h; }
+function open(id) { if (A(id).soon) { if (view === "app" || location.hash.slice(1) === id) show("map"); return soon(A(id)); } if (!at(id)) return show("map"); cur = id; spot[lanes()[at(id).r].id] = id; frame(id); show("app"); setTimeout(() => { const l = flat(), i = l.indexOf(cur); if (i >= 0) [l[i + 1], l[i - 1]].filter(Boolean).forEach(frame); place(); }, 500); }
+function show(v) { const from = view; view = v; document.body.classList.remove("drawer"); [["app", "#slides", "map"], ["map", "#map", "app"]].forEach(([x, q, f]) => { const e = $(q); e.classList.remove("in"); if (v === x && from === f) { void e.offsetWidth; e.classList.add("in"); } }); ["map", "design", "setup"].forEach(p => { $("#" + p).hidden = p !== v; }); if (v === "map") map(); if (v === "design") design(); if (v === "setup") setup(); place(); bar(); const h = "#" + (v === "app" ? cur : v); if (location.hash !== h) location.hash = h; }
 function bar() {
-  const c = view === "app" && cur && at(cur), l = c && lanes()[c.r]; $("#nm b").textContent = c ? A(cur).name : Kit.hubName(); $("#nm span").innerHTML = c ? `<i style="font-style:normal">${esc(l.name)}, </i>${c.n + 1} of ${l.apps.length}` : { map: "All apps", design: "Design Center", setup: "Set up" }[view] || ""; $(".nav").dataset.v = c ? "app" : "page"; $("#out").hidden = !(c && A(cur).url); if (c && A(cur).url) $("#out").href = A(cur).url;
-  const d = { prev: !c || !c.n, next: !c || c.n > l?.apps.length - 2, up: !c || !c.r, down: !c || c.r > lanes().length - 2 }; Object.keys(d).forEach(k => { document.querySelector(`[data-g=${k}]`).disabled = d[k]; });
+  const c = view === "app" && cur && at(cur), l = c && lanes()[c.r]; $("#nm b").textContent = c ? A(cur).name : Kit.hubName(); $("#nm span").innerHTML = c ? `<i style="font-style:normal">${esc(l.name)}, </i>${c.n + 1} of ${l.apps.length}` : { map: "All apps", design: "Design Center", setup: "Set up" }[view] || ""; $(".nav").dataset.v = c ? "app" : view === "map" ? "home" : "page"; const now = c ? cur : view; document.querySelectorAll("#strip button,#side button").forEach(b => { if (b.dataset.h === now) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); const st = $("#strip"), on = $("#strip [aria-current]"); if (on) st.scrollTo({ left: on.offsetLeft - (st.clientWidth - on.offsetWidth) / 2, behavior: "smooth" }); side(wide.matches ? !document.body.classList.contains("rail") : false); $("#out").hidden = !(c && A(cur).url); if (c && A(cur).url) $("#out").href = A(cur).url;
+  const f = flat(), i = f.indexOf(cur), d = { prev: !c, next: c ? i > f.length - 2 : view !== "map" || !f.length, up: !c || !c.r, down: !c || c.r > lanes().length - 2 }; Object.keys(d).forEach(k => { document.querySelector(`[data-g=${k}]`).disabled = d[k]; });
 }
-function move(d) {
-  if (d === "map") return show("map"); if (d === "work") return Kit.work(view === "app" ? cur : ""); if (view !== "app") return; const c = at(cur), l = lanes();
-  if (d === "next" || d === "prev") { const t = l[c.r].apps[c.n + (d === "next" ? 1 : -1)]; return t ? open(t) : Kit.toast(`That's the ${d === "next" ? "last" : "first"} app in ${l[c.r].name}.`); }
+let moved = 0;
+function move(d, by) {
+  if (d === "side") return side(); if (d === "map") return show("map"); if (d === "work") return Kit.work(view === "app" ? cur : "");
+  if (by === "wheel" && Date.now() - moved < 1000) return; moved = Date.now(); /* one push on a touchpad is one app */
+  const f = flat(), l = lanes(); if (view === "map") return d === "next" && f.length ? open(f[0]) : undefined; if (view !== "app") return;
+  const c = at(cur), i = f.indexOf(cur); if (d === "next") return f[i + 1] ? open(f[i + 1]) : Kit.toast("That's the last app."); if (d === "prev") return f[i - 1] ? open(f[i - 1]) : show("map");
   const t = l[c.r + (d === "down" ? 1 : -1)]; t ? open(t.apps.includes(spot[t.id]) ? spot[t.id] : t.apps[0]) : Kit.toast(`${l[c.r].name} is the ${d === "down" ? "last" : "first"} lane.`);
 }
 const sum = id => { const s = Kit.json(Kit.space() + ":" + id + ":sum"); return typeof s === "string" ? s : ""; };
@@ -114,7 +135,7 @@ const D = {
 function setup() {
   const c = Kit.cfg();
   $("#setup").innerHTML = `<div class="wrap" style="max-width:820px"><div class="top"><b>⚙️ Set up</b><button class="btn main" data-h="map">Done</button></div>${card("🏷️", "Make it yours", `<form id="cf" class="list"><label>Name of this hub<input id="cn" maxlength="40" placeholder="${esc(CONTENT.hub.name)}" value="${esc(c.name)}"></label><label>Light or dark<select id="ct">${[["", "Follow my device"], ["light", "Light"], ["dark", "Dark"]].map(x => `<option value="${x[0]}"${x[0] === c.theme ? " selected" : ""}>${x[1]}</option>`).join("")}</select></label><div class="row"><button class="btn main">Save</button><button type="button" class="btn" data-h="design">🎨 Move the apps around</button></div></form>`)}${card("🔒", "Your data", `<p>Every app keeps what you type in this browser, on this device. Nothing is sent to me. Clearing the browser clears it too.</p><p>AI Studio Renamer is the one exception: it talks to your own Google account, after you sign in there.</p>`)}</div>`;
-  $("#cf").onsubmit = e => { e.preventDefault(); const v = { name: $("#cn").value.trim(), theme: $("#ct").value }; Kit.put("cfg", JSON.stringify(v)); Kit.theme(v.theme); tint(); bar(); Kit.toast("Saved."); };
+  $("#cf").onsubmit = e => { e.preventDefault(); const v = { name: $("#cn").value.trim(), theme: $("#ct").value }; Kit.put("cfg", JSON.stringify(v)); Kit.theme(v.theme); tint(); menus(); bar(); Kit.toast("Saved."); };
 }
 const tint = () => Object.values(S).forEach(el => { try { el.querySelector("iframe").contentWindow.postMessage({ tpl: 1, type: "theme", theme: document.documentElement.getAttribute("data-theme") || "" }, location.origin); } catch (e) {} });
 new MutationObserver(tint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -125,13 +146,20 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => { const id = e.target.dataset && e.target.dataset.lane; if (id) change(() => { L.lanes.forEach(l => { l.apps = l.apps.filter(x => x !== id); }); L.lanes[+e.target.value].apps.push(id); }, "Moved."); });
 document.addEventListener("input", e => { if (e.target.id !== "q") return; const q = e.target.value.trim().toLowerCase(); let n = 0; document.querySelectorAll("#map .lane").forEach(l => { let m = 0; l.querySelectorAll(".tl").forEach(t => { const y = !q || t.dataset.find.includes(q); t.hidden = !y; m += y; }); l.hidden = !m; n += m; }); $("#none").hidden = !!n; });
+/* swipe Home sideways, and the title in the bar in all four directions, one finger is enough there */
+Kit.swipes($("#map"), move);
+{ let p = null; const n = $("#nm"); n.addEventListener("pointerdown", e => { p = [e.clientX, e.clientY]; try { n.setPointerCapture(e.pointerId); } catch (x) {} }); n.addEventListener("pointerup", e => { if (!p) return; const x = e.clientX - p[0], y = e.clientY - p[1]; p = null; if (Math.abs(y) > 20 && Math.abs(y) > Math.abs(x)) move(y < 0 ? "down" : "up"); else if (Math.abs(x) > 50) move(x < 0 ? "next" : "prev"); }); }
+wide.addEventListener("change", () => { document.body.classList.remove("drawer"); document.body.classList.toggle("rail", wide.matches && Kit.get("rail") === "1"); bar(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("drawer")) { side(false); $("#sb").focus(); e.stopImmediatePropagation(); } });
 addEventListener("keydown", e => { if (view !== "app" || document.querySelector("dialog[open]") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const d = { ArrowRight: "next", ArrowLeft: "prev", ArrowUp: "up", ArrowDown: "down", Escape: "map" }[e.key]; if (d) { e.preventDefault(); move(d); } });
 addEventListener("message", e => {
   const d = e.data; if (!d || d.tpl !== 1) return; const id = Object.keys(S).find(k => S[k].querySelector("iframe").contentWindow === e.source); if (!id) return;
-  if (d.type === "hello") tint(); else if (d.type === "sum") { if (view === "map") map(); } else if (id !== cur || view !== "app") return; else if (d.type === "nav") move(d.dir); else if (d.type === "work") Kit.work(id); 
+  if (d.type === "hello") tint(); else if (d.type === "sum") { if (view === "map") map(); } else if (id !== cur || view !== "app") return; else if (d.type === "nav") move(d.dir, d.by); else if (d.type === "work") Kit.work(id); 
 });
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (A(h)) { if (h !== cur || view !== "app") open(h); } else if (["map", "design", "setup"].includes(h) && h !== view) show(h); });
-const h0 = location.hash.slice(1); show(["design", "setup"].includes(h0) ? h0 : "map"); if (A(h0)) open(h0);
+if (Kit.get("rail") === "1" && wide.matches) document.body.classList.add("rail"); menus();
+/* ...#work opens "Work with me" from any other page */
+const h0 = location.hash.slice(1); if (h0 === "work") setTimeout(() => Kit.work("")); show(["design", "setup"].includes(h0) ? h0 : "map"); if (A(h0)) open(h0);
 }
 </script>
 </body>

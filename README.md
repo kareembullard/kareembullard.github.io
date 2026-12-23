@@ -2,7 +2,7 @@
 
 Live: [https://kareembullard.github.io/](https://kareembullard.github.io/)
 
-The main page for all my small apps: 20 of them, in four lanes. Swipe sideways for the next app, two fingers up or down for the next lane, pinch for the map. On a computer the arrow keys do the same.
+The main page for all my small apps: 16 of them, in four lanes. Swipe sideways for the next app, two fingers up or down for the next lane, pinch for the map. On a computer the arrow keys do the same.
 
 Plain HTML, CSS and JavaScript. No build step, no accounts, no trackers.
 

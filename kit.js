@@ -105,7 +105,14 @@
     return '<div><svg viewBox="0 0 120 68" aria-hidden="true"><path d="M12 60A48 48 0 0 1 108 60" fill="none" stroke="var(--track)" stroke-width="13" stroke-linecap="round"/>' + (p > 0.01 ? '<path d="M12 60A48 48 0 0 1 108 60" fill="none" stroke="' + c + '" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (p * 100).toFixed(1) + ' 200"/>' : "") + '<g class="nd" style="transform:rotate(' + (p * 180 - 90).toFixed(1) + 'deg)"><path d="M57 60L60 22L63 60Z" fill="var(--ink)"/></g><circle cx="60" cy="60" r="6" fill="var(--ink)"/></svg><b>' + esc(g[2]) + "</b><strong>" + esc(g[3]) + "</strong><span>" + esc(g[4]) + "</span></div>";
   }
   var bar = function (name, n, max, right, c) { return '<div class="br"' + (c ? ' style="--c:' + c + '"' : "") + "><div><span>" + esc(name) + "</span><b>" + esc(right) + '</b></div><div class="bar"><i style="width:' + (max ? Math.max(0, Math.min(100, n / max * 100)) : 0).toFixed(1) + '%"></i></div></div>'; };
-  var card = function (e, title, body, side, c) { return '<section class="card"' + (c ? ' style="--c:' + c + '"' : "") + '><div class="hd"><span class="em s">' + e + "</span><h2>" + esc(title) + "</h2>" + (side || "") + "</div>" + body + "</section>"; };
+  /* a card folds: tap its title. The first one on a page starts open (the first two on a wide screen), and the browser remembers what you change */
+  var folds = json("fold") || {}, nth = 0, page = "";
+  var card = function (e, title, body, side, c, open) {
+    var hd = '<span class="em s">' + e + "</span><h2>" + esc(title) + "</h2>" + (side || ""), st = c ? ' style="--c:' + c + '"' : "";
+    if (HUB) return '<section class="card"' + st + '><div class="hd">' + hd + "</div>" + body + "</section>";
+    var key = ID + ":" + page + ":" + String(title).replace(/[0-9]+/g, "").trim(), on = open || nth++ < (innerWidth >= 860 ? 2 : 1); if (key in folds) on = folds[key];
+    return '<details class="card fold" data-fold="' + esc(key) + '"' + st + (on ? " open" : "") + '><summary class="hd">' + hd + '<i class="chev" aria-hidden="true"></i></summary><div class="cb">' + body + "</div></details>";
+  };
   var btn = function (t, a, id, cls) { return '<button class="btn ' + (cls || "") + '" data-a="' + a + '"' + (id != null ? ' data-id="' + esc(id) + '"' : "") + ">" + esc(t) + "</button>"; };
   var item = function (e, t, s, right, a, id, c) { var tag = a ? "button" : "div"; return "<" + tag + ' class="it"' + (a ? ' data-a="' + a + '" data-id="' + esc(id) + '"' : "") + (c ? ' style="--c:' + c + '"' : "") + '><span class="em s">' + e + "</span><div><b>" + esc(t) + "</b><span>" + esc(s) + "</span></div>" + (right || "") + "</" + tag + ">"; };
   var empty = function (t, ideas) { return '<div class="empty"><p>' + esc(t) + "</p>" + (ideas ? '<div class="row">' + ideas.map(function (i) { return '<button class="idea" data-a="' + i[1] + '" data-id="' + esc(i[2] || "") + '">' + esc(i[0]) + "</button>"; }).join("") + "</div>" : "") + "</div>"; };
@@ -113,24 +120,27 @@
 
   /* ---------- run an app ----------
      o: { h, p, tabs: [[id, label, fn]], coach: () => [[emoji, headline, text, [[label, action, id], ...]]], gauges: () => [...], sum: () => "one line for the map", on: {action: fn(id, el)}, input: {name: fn(value)} } */
+  var ICON = { Today: "🏠", Home: "🏠", "This week": "🏠", "All items": "📦", Value: "🪙", Addresses: "🏘️", "What if": "🎚️", Board: "📋", Backlog: "🗂️", Team: "👥", Play: "🎮", Scores: "🏅", "My questions": "✍️", Chores: "🧹", Meals: "🍲", Shopping: "🛒", People: "👥" };
   function run(o) {
     var KEY = space() + ":" + ID, S = json(KEY) || C[space() === "mine" ? "blank" : "demo"][ID](), ui = { tab: o.tabs ? o.tabs[0][0] : "", tip: 0 };
     var root = document.createElement("div"); root.className = "wrap"; document.body.insertBefore(root, document.body.firstChild);
     var K = { S: S, ui: ui, draw: draw, save: function (m, undo) { put(KEY, JSON.stringify(S)); draw(); if (m) toast(m, undo); }, remove: function (list, id, what) { var i = list.findIndex(function (x) { return x.id === id; }), x = list[i]; if (i < 0) return; list.splice(i, 1); K.save(what + " removed.", function () { list.splice(i, 0, x); K.save(); }); }, go: function (t) { ui.tab = t; draw(); scrollTo(0, 0); } };
     o.init && o.init(K);
     function draw() {
-      var f = document.activeElement, fid = f && f.id, at = f && f.selectionStart, h = !o.tabs || ui.tab === o.tabs[0][0], tips = h && o.coach ? o.coach(K) : [], t = tips[ui.tip % (tips.length || 1)];
-      root.innerHTML = '<header class="top">' + (inHub ? "" : '<a class="btn" href="../index.html">All apps</a>') + "<b>" + app.emoji + " " + esc(app.name) + '</b><button class="btn" data-a="_data">' + (space() === "demo" ? "🎭 Demo" : "🏠 My own") + "</button></header>" +
-        (o.tabs ? '<nav class="tabs" aria-label="Pages">' + o.tabs.map(function (x) { return '<button data-a="_tab" data-id="' + x[0] + '"' + (x[0] === ui.tab ? ' aria-current="page"' : "") + ">" + esc(x[1]) + "</button>"; }).join("") + "</nav>" : "") +
+      var f = document.activeElement, fid = f && f.id, at = f && f.selectionStart, h = !o.tabs || ui.tab === o.tabs[0][0], tips = h && o.coach ? o.coach(K) : [], t = tips[ui.tip % (tips.length || 1)], was = $(".menu", root), left = was ? was.scrollLeft : 0; nth = 0; page = ui.tab;
+      root.innerHTML = (inHub ? "" : '<header class="top"><a class="btn" href="../index.html#' + ID + '">☰ All apps</a><b>' + app.emoji + " " + esc(app.name) + '</b><button class="btn" data-a="_data">' + (space() === "demo" ? "🎭 Demo" : "🏠 My own") + "</button></header>") +
         (h && o.h && !(o.quiet && o.quiet(K)) ? '<section class="night hero">' + Art.svg(ID) + '<div class="say"><h1>' + esc(o.h) + "</h1><p>" + esc(o.p) + "</p></div></section>" : "") +
         (t ? '<section class="coach"><span class="em">' + t[0] + "</span><h2>" + esc(t[1]) + "</h2><p>" + esc(t[2]) + '</p><div class="row">' + (t[3] || []).map(function (b, i) { return btn(b[0], b[1], b[2], i ? "" : "main"); }).join("") + (tips.length > 1 ? btn("Something else (" + (ui.tip % tips.length + 1) + " of " + tips.length + ")", "_tip") : "") + "</div></section>" : "") +
-        (h && o.gauges ? '<section class="gg">' + o.gauges(K).map(gauge).join("") + "</section>" : "") +
-        (o.tabs ? o.tabs.find(function (x) { return x[0] === ui.tab; })[2](K) : o.page(K)) + footer();
+        (h && o.gauges ? card("🧭", "At a glance", '<div class="gg">' + o.gauges(K).map(gauge).join("") + "</div>", "", "", true) : "") +
+        (o.tabs ? o.tabs.find(function (x) { return x[0] === ui.tab; })[2](K) : o.page(K)) + footer() +
+        (o.tabs ? '<nav class="menu" aria-label="Pages in this app"><div>' + o.tabs.map(function (x) { return '<button data-a="_tab" data-id="' + x[0] + '"' + (x[0] === ui.tab ? ' aria-current="page"' : "") + '><i aria-hidden="true">' + (ICON[x[1]] || "📄") + "</i>" + esc(x[1]) + "</button>"; }).join("") + "</div></nav>" : "");
+      var mn = $(".menu", root); if (mn) { mn.scrollLeft = left; var cu = $("[aria-current]", mn); if (cu && (cu.offsetLeft < mn.scrollLeft || cu.offsetLeft + cu.offsetWidth > mn.scrollLeft + mn.clientWidth)) mn.scrollLeft = cu.offsetLeft - 40; }
       if (fid) { var n = document.getElementById(fid); if (n && n !== f) { n.focus({ preventScroll: true }); try { if (at != null) n.setSelectionRange(at, at); } catch (e) {} } }
       if (o.after) o.after(K);
       if (o.sum) { put(KEY + ":sum", JSON.stringify(o.sum(K))); tell("sum"); }
     }
     root.addEventListener("click", function (e) {
+      var sm = e.target.closest("summary"), fd = sm && sm.parentNode; if (fd && fd.dataset.fold && !e.target.closest("button")) { folds[fd.dataset.fold] = !fd.open; put("fold", JSON.stringify(folds)); }
       var b = e.target.closest("[data-a]"); if (!b) return; var a = b.dataset.a, id = b.dataset.id;
       if (a === "_tab") return K.go(id); if (a === "_tip") { ui.tip++; return draw(); }
       if (a === "_work") return inHub ? tell("work") : work(ID);
@@ -147,11 +157,27 @@
   /* one finger sideways = next app, two fingers up or down = next lane, pinch = the map */
   function swipes(el, go) {
     var g = null, sp = function (t) { return { d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), y: (t[0].clientY + t[1].clientY) / 2 }; };
-    el.addEventListener("touchstart", function (e) { if (e.touches.length === 2) { g = Object.assign({ two: 1 }, sp(e.touches)); return; } var t = e.target; g = e.touches.length === 1 && !(t.closest && t.closest("input,textarea,select,dialog,.tabs,.scroll")) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; }, { passive: true });
+    el.addEventListener("touchstart", function (e) { if (e.touches.length === 2) { g = Object.assign({ two: 1 }, sp(e.touches)); return; } var t = e.target; g = e.touches.length === 1 && !(t.closest && t.closest("input,textarea,select,dialog,.tabs,.menu,.scroll")) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; }, { passive: true });
     el.addEventListener("touchmove", function (e) { if (!g || !g.two || e.touches.length !== 2) return; if (e.cancelable) e.preventDefault(); var n = sp(e.touches); if (n.d < g.d * 0.68) { g = null; go("map"); } else if (Math.abs(n.y - g.y) > 70 && Math.abs(n.d - g.d) < 60) { var d = n.y < g.y ? "down" : "up"; g = null; go(d); } }, { passive: false });
     el.addEventListener("touchend", function (e) { if (!g || g.two || !e.changedTouches[0]) return; var dx = e.changedTouches[0].clientX - g.x, dy = e.changedTouches[0].clientY - g.y, q = Date.now() - g.t < 700; g = null; if (q && Math.abs(dx) > 80 && Math.abs(dx) > 2.2 * Math.abs(dy)) go(dx < 0 ? "next" : "prev"); }, { passive: true });
   }
-  if (inHub) swipes(document, function (d) { tell("nav", { dir: d }); });
+  /* the same with a mouse (hold and drag sideways) and on a touchpad (two fingers sideways) */
+  function drags(el, go, busy) {
+    var m = null, sum = 0, at = 0, lock = false;
+    el.addEventListener("pointerdown", function (e) { m = e.pointerType === "mouse" && e.button === 0 && !busy(e.target) ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+    el.addEventListener("pointerup", function (e) {
+      if (!m || e.pointerType !== "mouse") return; var x = e.clientX - m.x, y = e.clientY - m.y, ms = Date.now() - m.t, sel = window.getSelection(); m = null;
+      if (Math.abs(x) < 110 || Math.abs(x) < 2.2 * Math.abs(y) || ms > 900 || (ms > 450 && String(sel))) return; /* a slow drag over text is selecting, not swiping */
+      if (sel) sel.removeAllRanges(); var stop = function (c) { c.preventDefault(); c.stopPropagation(); }; addEventListener("click", stop, true); setTimeout(function () { removeEventListener("click", stop, true); }, 60); go(x < 0 ? "next" : "prev", "mouse");
+    });
+    el.addEventListener("wheel", function (e) {
+      if (e.ctrlKey || Math.abs(e.deltaX) < 2 * Math.abs(e.deltaY) || busy(e.target)) return; if (e.cancelable) e.preventDefault();
+      var n = Date.now(); if (n - at > 200) { sum = 0; lock = false; } at = n; if (lock) return; sum += e.deltaX; if (Math.abs(sum) > 140) { lock = true; go(sum > 0 ? "next" : "prev", "wheel"); }
+    }, { passive: false });
+  }
+  /* something that scrolls sideways keeps its own swipes */
+  function busy(el) { if (el.closest && el.closest("input,textarea,select,dialog,[draggable=true],[data-no-swipe]")) return true; for (; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; }
+  if (inHub) { var send = function (d, by) { tell("nav", { dir: d, by: by || "" }); }; swipes(document, send); drags(document, send, busy); }
 
   /* ---------- drawings, 800 x 260, made in code. The subject sits right of the middle so a phone keeps it in view ---------- */
   var Art = (function () {
@@ -208,5 +234,5 @@
     return { svg: function (id) { return '<svg class="art" viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (S[id] ? S[id]() : S.hub()) + "</svg>"; }, stars: stars, petals: petals, house: house };
   })();
 
-  window.Kit = { app: run, esc: esc, $: $, get: get, put: put, drop: drop, json: json, space: space, cfg: cfg, hubName: hubName, iso: iso, parse: parse, today: today, until: until, addDays: addDays, nice: nice, rel: rel, money: money, many: many, uid: uid, toast: toast, sheet: sheet, form: form, work: work, dataHTML: dataHTML, dataActs: dataActs, theme: theme, paint: paint, bar: bar, card: card, btn: btn, item: item, empty: empty, swipes: swipes, tell: tell, inHub: inHub, Art: Art };
+  window.Kit = { app: run, esc: esc, $: $, get: get, put: put, drop: drop, json: json, space: space, cfg: cfg, hubName: hubName, iso: iso, parse: parse, today: today, until: until, addDays: addDays, nice: nice, rel: rel, money: money, many: many, uid: uid, toast: toast, sheet: sheet, form: form, work: work, dataHTML: dataHTML, dataActs: dataActs, theme: theme, paint: paint, bar: bar, card: card, btn: btn, item: item, empty: empty, swipes: function (el, go) { swipes(el, go); drags(el, go, busy); }, tell: tell, inHub: inHub, Art: Art };
 })();
